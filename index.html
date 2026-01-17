@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QitapQory</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:"Times New Roman",serif;
+  background:#f4f6f8;
+}
+
+/* ===== NAV ===== */
+nav{
+  background:#ffffff;
+  padding:12px;
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+}
+nav button{
+  background:white;
+  color:#2f6fa5;
+  border:none;
+  padding:8px 14px;
+  border-radius:6px;
+  cursor:pointer;
+  font-size:16px;
+}
+nav button:hover{
+  background:#1f4f78;
+  color:white;
+}
+
+/* ===== SECTIONS ===== */
+section{display:none;padding:30px;}
+.active{display:block}
+
+/* ===== HOME ===== */
+.home-box{
+  max-width:800px;
+  margin:auto;
+  text-align:center;
+  animation:fadeUp 1.2s ease;
+}
+.home-box h1{font-size:36px;}
+.home-box p{font-size:20px;line-height:1.6;}
+.book-anim{font-size:60px;animation:float 2s infinite alternate;}
+
+@keyframes float{from{transform:translateY(0)}to{transform:translateY(-15px)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
+
+/* ===== BOOK CARD ===== */
+.book{
+  background:white;
+  padding:12px;
+  margin-bottom:12px;
+  border-radius:8px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  box-shadow:0 3px 6px rgba(0,0,0,.1);
+}
+.book button{margin-left:6px;cursor:pointer;}
+.star{font-size:18px;}
+.star.active{color:gold}
+.delete{
+  background:#e74c3c;color:white;border:none;
+  padding:5px 8px;border-radius:5px;
+}
+.delete:hover{background:#c0392b}
+
+/* ===== PDF ===== */
+#pdfBox{
+  display:none;
+  background:white;
+  padding:15px;
+}
+#pdfViewer{
+  width:100%;
+  height:600px;
+  border:1px solid #ccc;
+}
+</style>
+</head>
+
+<body>
+
+<nav>
+  <button onclick="show('home')">Басты бет</button>
+  <button onclick="show('books')">Кітаптар</button>
+  <button onclick="show('kazakh')">Қазақ әдебиеті кітаптары</button>
+  <button onclick="show('kids')">Балаларға арналған</button>
+  <button onclick="show('fav')">⭐ Таңдаулылар</button>
+</nav>
+
+<!-- Басты бет -->
+<section id="home" class="active">
+  <div class="home-box">
+    <div class="book-anim">📖</div> 
+    <h1>Қош келдіңіз!</h1>
+    <p>
+      Кітап – ең сенімді жолсерік, әр бетінде жаңа әлем ашылады.<br>
+      Әр оқылған кітап саған жаңа ой береді, жүрегің мен санаңды байытады.<br>
+      Кітапхана – сенің армандарыңа жетелейтін қадамың.
+    </p>
+    <img src="https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=800&q=80"
+     style="max-width:80%;border-radius:10px;">
+  </div>
+</section>
+
+<!-- Кітаптар -->
+<section id="books">
+  <h2>📖 Кітаптар</h2>
+  <input id="search" placeholder="Іздеу">
+  <button onclick="searchBooks()">Іздеу</button>
+  <button onclick="showAll()">📚 Барлығы</button>
+  <div id="bookList"></div>
+</section>
+
+<!-- Қазақ әдебиеті -->
+<section id="kazakh">
+  <h2>📘 Қазақ әдебиеті</h2>
+  <div id="kazakhList"></div>
+</section>
+
+<!-- Балалар -->
+<section id="kids">
+  <h2>🧸 Балаларға арналған ертегілер</h2>
+  <div id="kidsList"></div>
+</section>
+
+<!-- Таңдаулылар -->
+<section id="fav">
+  <h2>⭐ Таңдаулы кітаптар</h2>
+  <div id="favList"></div>
+</section>
+
+<!-- PDF -->
+<div id="pdfBox">
+  <iframe id="pdfViewer"></iframe><br>
+  <button onclick="closePDF()">Жабу</button>
+</div>
+
+<script>
+/* ===== DATA ===== */
+if(!localStorage.getItem("books")){
+localStorage.setItem("books",JSON.stringify([
+{title:"Абай жолы",author:"М.Әуезов",link:"https://predmet.kz/adebiet/кітаптар/Абай жолы.1 кітап.pdf"},
+{title:"1984",author:"George Orwell",link:"https://www.planetebook.com/free-ebooks/1984.pdf"},
+    {  title: "Атау-кере", author: "Оралхан Бөкей", link: "https://predmet.kz/adebiet/%D0%BA%D1%96%D1%82%D0%B0%D0%BF%D1%82%D0%B0%D1%80/%D0%90%D1%82%D0%B0%D1%83-%D0%BA%D0%B5%D1%80%D0%B5.pdf" },
+    { title: "Абайдың қара сөздері", author: "Мұхтар Әуезов", link: "https://predmet.kz/adebiet/%D0%BA%D1%96%D1%82%D0%B0%D0%BF%D1%82%D0%B0%D1%80/%D0%90%D0%B1%D0%B0%D0%B9%D0%B4%D1%8B%D2%A3%20%D2%9B%D0%B0%D1%80%D0%B0%20%D1%81%D3%A9%D0%B7%D0%B4%D0%B5%D1%80%D1%96.pdf" },
+    { title: "Қызыл жебе 1-бөлім", author: "Шерхан Мұртаза", link: "https://predmet.kz/adebiet/%D0%BA%D1%96%D1%82%D0%B0%D0%BF%D1%82%D0%B0%D1%80/%D2%9A%D1%8B%D0%B7%D1%8B%D0%BB%20%D0%B6%D0%B5%D0%B1%D0%B5.%201%20%D0%BA%D1%96%D1%82%D0%B0%D0%BF%20%D0%A8%D0%B5%D1%80%D1%85%D0%B0%D0%BD%20%D0%9C%D2%B1%D1%80%D1%82%D0%B0%D0%B7%D0%B0.pdf" },
+    { title: "Қызыл жебе 2-бөлім", author: "Шерхан Мұртаза", link: "https://predmet.kz/adebiet/%D0%BA%D1%96%D1%82%D0%B0%D0%BF%D1%82%D0%B0%D1%80/%D2%9A%D1%8B%D0%B7%D1%8B%D0%BB%20%D0%B6%D0%B5%D0%B1%D0%B5.%202%20%D0%BA%D1%96%D1%82%D0%B0%D0%BF%20%D0%A8%D0%B5%D1%80%D1%85%D0%B0%D0%BD%20%D0%9C%D2%B1%D1%80%D1%82%D0%B0%D0%B7%D0%B0.pdf" },
+    { title: "Қызыл жебе 3-бөлім", author: "Шерхан Мұртаза", link: "https://predmet.kz/adebiet/%D0%BA%D1%96%D1%82%D0%B0%D0%BF%D1%82%D0%B0%D1%80/%D2%9A%D1%8B%D0%B7%D1%8B%D0%BB%20%D0%B6%D0%B5%D0%B1%D0%B5.%203%20%D0%BA%D1%96%D1%82%D0%B0%D0%BF%20-%20%D0%A8%D0%B5%D1%80%D1%85%D0%B0%D0%BD%20%D0%9C%D2%B1%D1%80%D1%82%D0%B0%D0%B7%D0%B0.pdf" },
+    { title: "Қорғансыздың күні", author: "Мұхтар Әуезов", link: "https://predmet.kz/adebiet/%D0%BA%D1%96%D1%82%D0%B0%D0%BF%D1%82%D0%B0%D1%80/%D2%9A%D0%BE%D1%80%D2%93%D0%B0%D0%BD%D1%81%D1%8B%D0%B7%D0%B4%D1%8B%D2%A3%20%D0%BA%D2%AF%D0%BD%D1%96.pdf" },
+    { title: "Ай мен Айша", author: "Шерхан Мұртаза", link: "https://predmet.kz/adebiet/%D0%BA%D1%96%D1%82%D0%B0%D0%BF%D1%82%D0%B0%D1%80/%D0%90%D0%B8%CC%86-%D0%BC%D0%B5%D0%BD-%D0%90%D0%B8%CC%86%D1%88%D0%B0.pdf" },
+    { title: "Бақытсыз Жамал", author: "Міржақып Дулатұлы", link: "https://dev-s.balatili.kz/uploads/books/c440d23f5b0133c2199ed66e3fb01ffd/%D0%91%D0%90%D2%9A%D0%AB%D0%A2%D0%A1%D0%AB%D0%97%20%D0%96%D0%90%D0%9C%D0%90%D0%9B%20-%20%D0%A0%D0%BE%D0%BC%D0%B0%D0%BD.pdf" },
+    {title: "Ай астындағы Айбарша сұлу ", author: "Рахымжан Отарбаев.", link: "https://balatili.kz/reader/index.html?bookPath=https://dev-s.balatili.kz/uploads/books/2f261305c9e9600a48d9e1b0cc800bdf/My-Book-Generic.epub#epubcfi(/6/2[title-page-xhtml]!/4/2[title-page]/2/2/1:0)"},
+    { title: "Робинзон крузо", author: "Даниэль Дефо", link: "https://dev-s.balatili.kz/uploads/books/05c4db666c550fbc0107ece161c23d53/%D0%A0%D0%BE%D0%B1%D0%B8%D0%BD%D0%B7%D0%BE%D0%BD%20%D0%9A%D1%80%D1%83%D0%B7%D0%BE.pdf" },
+    {title:"Граф Монте-Кристо",author:"Александр Дюма",link:"https://www.100bestbooks.ru/files/Duma_Graf_Monte_Cristo.pdf"},
+    {title:"«Қайдасың,Гауһар?",author:"Дулат Исабеков",link:"https://cbs-saran.gov.kz/wp-content/uploads/2024/01/berdibek_so-pa-baev-ajdasy-_-gau-ar.pdf"},
+    {title:"Еңілік-Кебек",author:"Шәкәрім Құдайбердіұлы",link:"https://auezov.kz/files/765.pdf"},
+    {title:"Оян, қазақ! ",author:"Міржақып Дулатов",link:"https://pps.kaznu.kz/kz/Main/FileShow2/106166/118/4/2/0/"},
+    {title:"Менің атым Қожа",author:"Бердібек Соқпақбаев",link:"https://cbs-saran.gov.kz/wp-content/uploads/2024/01/berdibek_so-pa-baev-meni-_atym_-ozha.pdf"},
+    {title:"Ғашықтың тілі – тілсіз тіл",author:"Абай Құнанбайұлы",link:"https://nabrk.kz/FileStore/dataFiles/f8/ad/107578/content/full.pdf?time=1695236950978&key=5dcceca717d22dcde974af0f32a1e4aa&isPortal=true"},
+    {title:"Қамар сұлу",author:"Сұлтанмахмұт Торайғыров",link:"https://lib.dulaty.kz/rus2/all.doc/top-100/Kazakhskaya_literatura/18_S.Toraigirov.pdf"},
+    {title:"Сто лет одиночества",author:"Габриэль Гарсиа Маркес",link:"http://www.belousenko.com/books/Garcia_Marquez/garcia_marques_100_let.pdf"},
+    {title:"Тошнота",author:"Жан-Поль Сартр",link:"https://www.100bestbooks.ru/files/Sartre_Toshnota.pdf"},
+    {title:"Евгений Онегин",author:"Александр Пушкин",link:"https://imwerden.de/pdf/pushkin_evgenij_onegin.pdf"},
+    {title:"Отцы и дети",author:"Иван Тургенев",link:"https://www.100bestbooks.ru/files/Turgenev_Otcy_i_deti.pdf"},
+    {title:"Мёртвые души",author:"Николай Гоголь",link:"https://imwerden.de/pdf/gogol_mertvye_dushy.pdf"},
+    {title:"Ақбілек",author:"Жүсіпбек Аймауытұлы",link:"https://pushkinlibrary.kz/docs/akbilek_kaz.pdf"},
+    {title:"Мастер и Маргарита",author:"Михаил Булгаков",link:"https://www.100bestbooks.ru/files/Bulgakov_Master_i_Margarita.pdf"}
+]));
+}
+
+const kazakhBooks=[
+{title:"6-сынып Қазақ әдебиеті",link:"https://predmet.kz/adebiet/%D0%BA%D1%96%D1%82%D0%B0%D0%BF%D1%82%D0%B0%D1%80/6%20%D1%81%D1%8B%D0%BD%D1%8B%D0%BF.pdf"},
+{title:"7-сынып Қазақ әдебиеті",link:"https://predmet.kz/adebiet/%D0%BA%D1%96%D1%82%D0%B0%D0%BF%D1%82%D0%B0%D1%80/7%20%D1%81%D1%8B%D0%BD%D1%8B%D0%BF.pdf"},
+{title:"8-сынып Қазақ әдебиеті",link:"https://predmet.kz/adebiet/%D0%BA%D1%96%D1%82%D0%B0%D0%BF%D1%82%D0%B0%D1%80/8%20%D1%81%D1%8B%D0%BD%D1%8B%D0%BF.pdf"},
+{title:"9-сынып Қазақ әдебиеті",link:"https://predmet.kz/adebiet/%D0%BA%D1%96%D1%82%D0%B0%D0%BF%D1%82%D0%B0%D1%80/9%20%D1%81%D1%8B%D0%BD%D1%8B%D0%BF.pdf"},
+{title:"10-сынып Қазақ әдебиеті",link:"https://predmet.kz/adebiet/%D0%BA%D1%96%D1%82%D0%B0%D0%BF%D1%82%D0%B0%D1%80/10%20%D1%81%D1%8B%D0%BD%D1%8B%D0%BF.pdf"},
+{title:"11-сынып Қазақ әдебиеті",link:"https://predmet.kz/adebiet/%D0%BA%D1%96%D1%82%D0%B0%D0%BF%D1%82%D0%B0%D1%80/11%D1%81%D1%8B%D0%BD%D1%8B%D0%BF.pdf"}
+];
+
+const kidsBooks=[
+{title:"Алтын сақа",link:"https://balatili.kz/reader/index.html?bookPath=https://dev-s.balatili.kz/uploads/books/d22ca36ae040a22e3d50af3a439a56f4/My-Book-Generic.epub"},
+{title:"Ер Төстік",link:"https://balatili.kz/reader/index.html?bookPath=https://dev-s.balatili.kz/uploads/books/8144470d6e233251c0c0e666e877ad83/My-Book-Generic.epub"},
+{title:"Керқұла атты Кендебай",link:"https://balatili.kz/reader/index.html?bookPath=https://dev-s.balatili.kz/uploads/books/9393c1f86100ac53da09c346318560fd/My-Book-Generic.epub"},
+{title:"Атымтай Жомарт",link:"https://balatili.kz/reader/index.html?bookPath=https://dev-s.balatili.kz/uploads/books/d3a0b282a8b717026709be958f59066f/My-Book-Generic.epub"},
+{title:"Қазақ ертегілері",link:"https://www.almatykitap.kz/upload/files/71249_567436_09.pdf"},
+{title:"Жабайы алма",link:"https://dev-s.balatili.kz/uploads/books/211fa73a4fd10e43ed9217751da11af4/%D0%96%D0%B0%D0%B1%D0%B0%D0%B9%D1%8B%20%D0%B0%D0%BB%D0%BC%D0%B0.pdf"},
+{title:"Ақылды лақ",link:"https://balatili.kz/reader/index.html?bookPath=https://dev-s.balatili.kz/uploads/books/bca0aab6bb4bf86e9ba6f5373f747d17/My-Book-Generic.epub#epubcfi(/6/2[title-page-xhtml]!/4/2[title-page]/2/2/1:0)"},
+{title:"Үш жалқау",link:"https://dev-s.balatili.kz/uploads/html/1a832db1ceb08ff54f96b144277d4ec8/story_html5.html"},
+];
+
+/* ===== NAV ===== */
+function show(id){
+document.querySelectorAll("section").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+if(id==="books")showBooks();
+if(id==="kazakh")showKazakh();
+if(id==="kids")showKids();
+if(id==="fav")showFav();
+}
+
+/* ===== BOOKS ===== */
+function showBooks(){
+const box=document.getElementById("bookList");
+box.innerHTML="";
+const books=JSON.parse(localStorage.getItem("books"));
+const fav=JSON.parse(localStorage.getItem("fav"))||[];
+
+books.forEach(b=>{
+const active = fav.some(f=>f.title===b.title) ? "active" : "";
+box.innerHTML+=`
+<div class="book">
+  <span><b>${b.title}</b> — ${b.author}</span>
+  <span>
+    <button onclick="openPDF('${b.link}')">Оқу</button>
+    <button class="star ${active}" onclick='toggleFav(${JSON.stringify(b)})'>⭐</button>
+  </span>
+</div>`;
+});
+}
+
+
+/* ===== SEARCH ===== */
+function searchBooks(){
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  const box = document.getElementById("bookList");
+  const books = JSON.parse(localStorage.getItem("books")) || [];
+  box.innerHTML="";
+
+  if(q===""){
+    showBooks();
+    return;
+  }
+
+  books
+    .filter(b =>
+      b.title.toLowerCase().includes(q) ||
+      (b.author && b.author.toLowerCase().includes(q))
+    )
+    .forEach(b=>{
+      box.innerHTML+=`
+        <div class="book">
+          <span><b>${b.title}</b>${b.author ? " — "+b.author : ""}</span>
+          <button onclick="openPDF('${b.link}')">Оқу</button>
+        </div>`;
+    });
+}
+
+/* ===== SHOW ALL BUTTON ===== */
+function showAll(){
+  // Іздеу өрісін босату
+  document.getElementById("search").value = "";
+  // Барлық кітаптарды көрсету
+  showBooks();
+}
+
+
+
+
+
+/* ===== KAZAKH ===== */
+function showKazakh(){
+const box=document.getElementById("kazakhList");
+box.innerHTML="";
+kazakhBooks.forEach(b=>{
+box.innerHTML+=`
+<div class="book">
+<span>${b.title}</span>
+<button onclick="openPDF('${b.link}')">Оқу</button>
+</div>`;
+});
+}
+
+/* ===== KIDS ===== */
+function showKids(){
+const box=document.getElementById("kidsList");
+box.innerHTML="";
+kidsBooks.forEach(b=>{
+box.innerHTML+=`
+<div class="book">
+<span>${b.title}</span>
+<button onclick="openPDF('${b.link}')">Оқу</button>
+</div>`;
+});
+}
+
+
+/* ===== FAVORITES ===== */
+function toggleFav(book){
+let fav=JSON.parse(localStorage.getItem("fav"))||[];
+const i=fav.findIndex(b=>b.title===book.title);
+i===-1?fav.push(book):fav.splice(i,1);
+localStorage.setItem("fav",JSON.stringify(fav));
+showBooks();
+}
+
+function showFav(){
+const box=document.getElementById("favList");
+box.innerHTML="";
+const fav=JSON.parse(localStorage.getItem("fav"))||[];
+if(!fav.length){box.innerHTML="Таңдаулы жоқ";return;}
+fav.forEach(b=>{
+box.innerHTML+=`
+<div class="book">
+<span>${b.title}</span>
+<button onclick="openPDF('${b.link}')">Оқу</button>
+<button class="delete" onclick="removeFav('${b.title}')">❌</button>
+</div>`;
+});
+}
+
+function removeFav(title){
+if(!confirm("Өшіресіз бе?"))return;
+let fav=JSON.parse(localStorage.getItem("fav"))||[];
+fav=fav.filter(b=>b.title!==title);
+localStorage.setItem("fav",JSON.stringify(fav));
+showFav();
+}
+
+
+/* ===== PDF ===== */
+function openPDF(l){
+pdfViewer.src=l;
+pdfBox.style.display="block";
+}
+function closePDF(){
+pdfViewer.src="";
+pdfBox.style.display="none";
+}
+</script>
+
+</body>
+</html>
